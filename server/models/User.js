@@ -31,11 +31,6 @@ const bannerSchema = new Schema(
 
 const preferencesSchema = new Schema(
   {
-    theme: {
-      type: String,
-      enum: ["light", "dark", "system"],
-      default: "system",
-    },
     language: {
       type: String,
       enum: ["en"],

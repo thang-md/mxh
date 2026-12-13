@@ -83,7 +83,7 @@ app.use(
   "/api-docs",
   swaggerUi.serve,
   swaggerUi.setup(swaggerSpec, {
-    customSiteTitle: "Pulse API — Documentation",
+    customSiteTitle: "MXH API — Documentation",
     customCss: ".swagger-ui .topbar { display: none }",
   })
 );
@@ -142,16 +142,15 @@ const shutdown = (signal) => {
 process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 
-// Welcome HTML — themed for "Pulse", a social media platform. The chat
-// bubble shapes, vibrant gradient palette and animated pulse ring all
-// hint at real-time messaging and the social graph. Pure CSS, no assets.
+// Welcome HTML for the MXH API. Pure CSS and inline SVG keep this page
+// self-contained when the API server runs separately from the client.
 function buildWelcomePage(version) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pulse API · v${version}</title>
+  <title>MXH API · v${version}</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -236,39 +235,15 @@ function buildWelcomePage(version) {
       gap: 18px;
     }
 
-    /* Animated pulse ring above the title — evokes the "pulse" of a heartbeat
-       or a real-time signal, matching the brand. */
-    .pulse {
+    .brand-mark {
       position: relative;
       width: 64px;
       height: 64px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
       display: grid;
       place-items: center;
-      box-shadow: 0 8px 30px rgba(255, 110, 199, 0.45);
+      filter: drop-shadow(0 8px 18px rgba(120, 115, 245, 0.45));
     }
-    .pulse::before, .pulse::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      border: 2px solid var(--accent-1);
-      animation: ring 2.4s ease-out infinite;
-    }
-    .pulse::after { animation-delay: 1.2s; }
-
-    @keyframes ring {
-      0%   { transform: scale(1);   opacity: 0.7; }
-      100% { transform: scale(2.2); opacity: 0;   }
-    }
-
-    .pulse-dot {
-      width: 22px; height: 22px;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 0 14px rgba(255, 255, 255, 0.85);
-    }
+    .brand-mark svg { display: block; width: 100%; height: 100%; }
 
     h1 {
       font-size: clamp(2.2rem, 4vw, 2.8rem);
@@ -334,39 +309,26 @@ function buildWelcomePage(version) {
       background: rgba(255, 255, 255, 0.12);
     }
 
-    .sign {
-      margin-top: 24px;
-      padding-top: 20px;
-      border-top: 1px solid var(--glass-border);
-      width: 100%;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    .sign a {
-      color: var(--accent-3);
-      text-decoration: none;
-      font-weight: 600;
-      transition: color 0.2s ease;
-    }
-    .sign a:hover { color: var(--accent-1); }
-
     @media (max-width: 480px) {
       .container { padding: 36px 24px 24px; border-radius: 22px; }
       .links a { padding: 11px 18px; font-size: 0.88rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      body::before, body::after, .pulse::before, .pulse::after { animation: none; }
+      body::before, body::after { animation: none; }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="pulse" aria-hidden="true">
-      <span class="pulse-dot"></span>
+    <div class="brand-mark" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="#7c3aed" />
+        <path fill="#fff" fill-rule="evenodd" d="M19.31 10.3 16.96 13.66 18.18 15.38 21.89 10.3ZM11.17 13.8 11.17 21.7 13.7 21.7 16.58 17.7 15.35 15.87 13.15 19.01 13.15 14.15 10.94 10.59 8.56 14.1 5.99 10.3 4 10.3 4 21.7 5.97 21.7 5.97 13.8 8.29 17.22 8.85 17.22ZM19.3 21.7 21.95 21.7 21.95 17 25.99 17 25.99 21.7 28 21.7 28 10.3 25.99 10.3 25.99 15.03 21.95 15.03 21.95 11.56 19.98 14.2 19.98 19.14 13.72 10.3 11.57 10.3Z" />
+      </svg>
     </div>
 
-    <h1>Pulse API</h1>
+    <h1>MXH API</h1>
     <span class="version">v${version}</span>
     <p class="tagline">
       A real-time social media backend &mdash; authentication, follow graph,
@@ -377,9 +339,6 @@ function buildWelcomePage(version) {
       <a href="/api-docs" class="btn-primary">API Documentation</a>
       <a href="/api/health" class="btn-secondary">Health Check</a>
     </div>
-
-    <footer class="sign">
-    </footer>
   </div>
 </body>
 </html>`;

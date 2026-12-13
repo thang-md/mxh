@@ -360,7 +360,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
   }
 
   // Merge preferences shallowly so the client can update a single nested
-  // field (e.g. just `theme`) without having to resend the whole object.
+  // field (e.g. just `fontSize`) without having to resend the whole object.
   // Every nested key has already been validated against its enum / boolean
   // shape by `updateProfileRules`, and Mongoose enforces the same rules at
   // save time as a defence-in-depth.

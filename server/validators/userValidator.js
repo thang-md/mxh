@@ -43,9 +43,16 @@ export const searchRules = [
 // Allowed values for nested `preferences.*` fields. Mirrors the User schema
 // enums so the validator can reject out-of-range values before the document
 // is loaded. Mongoose still enforces these at save time as a safety net.
-const ALLOWED_THEMES = ["light", "dark", "system"];
 const ALLOWED_LANGUAGES = ["en"];
 const ALLOWED_FONT_SIZES = ["sm", "md", "lg"];
+const ALLOWED_PREFERENCE_KEYS = [
+  "language",
+  "fontSize",
+  "reduceMotion",
+  "compactMode",
+  "privacy",
+  "notifications",
+];
 
 // Validation rules for `PATCH /api/users/me`.
 //
@@ -54,9 +61,8 @@ const ALLOWED_FONT_SIZES = ["sm", "md", "lg"];
 // `following`, counters etc. is impossible because the controller destructures
 // only the four whitelisted top-level keys (name, bio, username, preferences).
 //
-// Nested `preferences.*` paths are validated explicitly so a malformed value
-// (e.g. `preferences.theme: "neon"`) is rejected with a precise error message
-// instead of being silently coerced or surfacing as a generic Mongoose error.
+// Nested `preferences.*` paths are validated explicitly so malformed values
+// are rejected with a precise error instead of a generic Mongoose error.
 export const updateProfileRules = [
   body("name")
     .optional()
@@ -94,12 +100,14 @@ export const updateProfileRules = [
   body("preferences")
     .optional()
     .isObject()
-    .withMessage("Preferences must be an object."),
-
-  body("preferences.theme")
-    .optional()
-    .isIn(ALLOWED_THEMES)
-    .withMessage(`Theme must be one of: ${ALLOWED_THEMES.join(", ")}.`),
+    .withMessage("Preferences must be an object.")
+    .bail()
+    .custom((preferences) =>
+      Object.keys(preferences).every((key) =>
+        ALLOWED_PREFERENCE_KEYS.includes(key)
+      )
+    )
+    .withMessage("Preferences contain an unsupported field."),
 
   body("preferences.language")
     .optional()

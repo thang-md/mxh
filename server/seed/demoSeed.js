@@ -23,61 +23,61 @@ const DEMO_USERS = [
   {
     username: "ada_walker",
     name: "Ada Walker",
-    email: "ada.walker@pulse.demo",
+    email: "ada.walker@mxh.demo",
     bio: "Demo profile · UI designer, guardian of the morning coffee.",
   },
   {
     username: "marcus_reed",
     name: "Marcus Reed",
-    email: "marcus.reed@pulse.demo",
+    email: "marcus.reed@mxh.demo",
     bio: "Demo profile · Backend engineer, mountain hiker.",
   },
   {
     username: "selin_clark",
     name: "Selin Clark",
-    email: "selin.clark@pulse.demo",
+    email: "selin.clark@mxh.demo",
     bio: "Demo profile · Product manager, bookworm.",
   },
   {
     username: "ben_porter",
     name: "Ben Porter",
-    email: "ben.porter@pulse.demo",
+    email: "ben.porter@mxh.demo",
     bio: "Demo profile · Frontend developer, vinyl collector.",
   },
   {
     username: "ella_brooks",
     name: "Ella Brooks",
-    email: "ella.brooks@pulse.demo",
+    email: "ella.brooks@mxh.demo",
     bio: "Demo profile · Illustrator and storyteller.",
   },
   {
     username: "ivan_shaw",
     name: "Ivan Shaw",
-    email: "ivan.shaw@pulse.demo",
+    email: "ivan.shaw@mxh.demo",
     bio: "Demo profile · DevOps engineer, photographer.",
   },
   {
     username: "daphne_oak",
     name: "Daphne Oak",
-    email: "daphne.oak@pulse.demo",
+    email: "daphne.oak@mxh.demo",
     bio: "Demo profile · Data scientist, latte art experimenter.",
   },
   {
     username: "evan_polk",
     name: "Evan Polk",
-    email: "evan.polk@pulse.demo",
+    email: "evan.polk@mxh.demo",
     bio: "Demo profile · Mobile developer, night owl.",
   },
   {
     username: "zoe_finch",
     name: "Zoe Finch",
-    email: "zoe.finch@pulse.demo",
+    email: "zoe.finch@mxh.demo",
     bio: "Demo profile · UX researcher, coffee cup collector.",
   },
   {
     username: "kai_archer",
     name: "Kai Archer",
-    email: "kai.archer@pulse.demo",
+    email: "kai.archer@mxh.demo",
     bio: "Demo profile · Full-stack developer, runner.",
   },
 ];
@@ -213,7 +213,7 @@ const downloadImageBuffer = async (url) => {
   const response = await fetch(url, {
     headers: {
       // Some image hosts (Picsum) gate on a UA header.
-      "User-Agent": "pulse-seed/1.0 (+https://github.com)",
+      "User-Agent": "mxh-seed/1.0 (+https://github.com)",
       Accept: "image/png,image/jpeg,image/*;q=0.8,*/*;q=0.5",
     },
     redirect: "follow",
