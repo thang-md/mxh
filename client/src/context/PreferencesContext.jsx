@@ -9,16 +9,9 @@ import { PreferencesContext } from "./usePreferences.js";
  * and persists changes back through the profile endpoint.
  *
  * Design notes:
- *  - Source of truth lives on the server (`User.preferences`) so a user
- *    sees the same theme/language across devices. We don't duplicate it in
- *    localStorage — that would silently desync.
- *  - The `theme` is applied to `<html>` via the `dark` class. When set to
- *    `"system"` we also subscribe to `matchMedia('(prefers-color-scheme: dark)')`
- *    so the page reacts the moment the OS toggles, with no manual refresh.
- *  - `fontSize`, `reduceMotion` and `compactMode` are mirrored to the same
- *    `<html>` element via dedicated classes. Keeping every UI-affecting
- *    preference applied at the document root means consumers never have
- *    to thread the values through the component tree.
+ *  - Account and display preferences live on the server (`User.preferences`).
+ *  - `fontSize`, `reduceMotion` and `compactMode` are mirrored to classes on
+ *    `<html>` so consumers never have to thread values through the tree.
  *  - `updatePreference(path, value)` is optimistic: we update the user
  *    object in `AuthContext` first, then PATCH the server. On failure we
  *    roll back so the UI never lies about persisted state.
@@ -32,7 +25,6 @@ const FONT_SIZE_TO_CLASS = {
 };
 
 const DEFAULT_PREFERENCES = {
-  theme: "system",
   language: "en",
   fontSize: "md",
   reduceMotion: false,
@@ -59,15 +51,6 @@ const getByPath = (obj, path) =>
   String(path)
     .split(".")
     .reduce((acc, key) => (acc == null ? acc : acc[key]), obj);
-
-const applyTheme = (theme) => {
-  const root = document.documentElement;
-  const prefersDark =
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-  const isDark = theme === "dark" || (theme === "system" && prefersDark);
-  root.classList.toggle("dark", isDark);
-};
 
 const applyFontSize = (size) => {
   const root = document.documentElement;
@@ -102,20 +85,7 @@ export function PreferencesProvider({ children }) {
     [user]
   );
 
-  const { theme, fontSize, reduceMotion, compactMode } = preferences;
-
-  useEffect(() => {
-    applyTheme(theme);
-
-    if (theme !== "system" || typeof window === "undefined" || !window.matchMedia) {
-      return undefined;
-    }
-
-    const mql = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => applyTheme("system");
-    mql.addEventListener("change", onChange);
-    return () => mql.removeEventListener("change", onChange);
-  }, [theme]);
+  const { fontSize, reduceMotion, compactMode } = preferences;
 
   useEffect(() => {
     applyFontSize(fontSize);
@@ -157,8 +127,8 @@ export function PreferencesProvider({ children }) {
   );
 
   const value = useMemo(
-    () => ({ preferences, theme, updatePreference, getPreference }),
-    [preferences, theme, updatePreference, getPreference]
+    () => ({ preferences, updatePreference, getPreference }),
+    [preferences, updatePreference, getPreference]
   );
 
   return (

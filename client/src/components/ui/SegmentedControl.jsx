@@ -4,9 +4,8 @@ import { cn } from "../../utils/cn.js";
 /**
  * SegmentedControl — pill row of mutually exclusive options.
  *
- * Used by Settings (Theme: light/dark/system, Font size: S/M/L). Behaves
- * like a `radiogroup`: arrow keys move selection without leaving the
- * group.
+ * Used by Settings for font-size options. Behaves like a `radiogroup`:
+ * arrow keys move selection without leaving the group.
  */
 export default function SegmentedControl({
   options = [],

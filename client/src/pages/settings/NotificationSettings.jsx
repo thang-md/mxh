@@ -74,7 +74,7 @@ export default function NotificationSettings() {
 
       <SettingsSection
         title="In-app notifications"
-        description="Pick which in-app events you want to be notified about on Pulse."
+        description="Pick which in-app events you want to be notified about on MXH."
       >
         <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
           {IN_APP_TOGGLES.map(({ key, label, description }) => {

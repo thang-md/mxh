@@ -91,9 +91,8 @@ const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
 /**
  * HomeRoute — branches the index route on auth state instead of forcing
  * unauthenticated visitors straight into `/login`. Signed-in users keep
- * landing on the feed (the historical home), while guests see the
- * marketing/preview landing page that doubles as a live tour of the
- * product (trending posts grid + sign-up CTAs).
+ * landing on the feed (the historical home), while guests see a focused
+ * introduction page with sign-up actions.
  *
  * While the auth bootstrap is in flight we render a full-screen spinner
  * so a logged-in user does not get a brief flash of the landing page on
@@ -108,7 +107,7 @@ function HomeRoute() {
 export default function App() {
   // Re-key the boundary on pathname so a render-time crash on one
   // page doesn't keep the recovery card stuck in place after the user
-  // navigates somewhere else (e.g. clicks the Pulse logo).
+  // navigates somewhere else (e.g. clicks the MXH logo).
   const { pathname } = useLocation();
 
   return (

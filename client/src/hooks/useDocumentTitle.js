@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 
-const APP_NAME = "Pulse";
+const APP_NAME = "MXH";
 
 /**
- * useDocumentTitle — sets `document.title` to `"{title} · Pulse"` for the
+ * useDocumentTitle — sets `document.title` to `"{title} · MXH"` for the
  * lifetime of the component, restoring the previous title on unmount so
  * back navigation doesn't leave a stale title behind.
  *

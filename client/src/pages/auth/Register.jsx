@@ -192,7 +192,7 @@ export default function Register() {
         email: form.email.trim(),
         password: form.password,
       });
-      toast.success(`Welcome, ${user?.name || user?.username || "to Pulse"}!`);
+      toast.success(`Welcome, ${user?.name || user?.username || "to MXH"}!`);
       navigate("/", { replace: true });
     } catch (err) {
       handleServerError(err);
@@ -213,7 +213,6 @@ export default function Register() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Join Pulse in just a few seconds."
       footer={
         <>
           Already have an account?{" "}

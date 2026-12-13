@@ -27,8 +27,6 @@ export const FOLLOW_LIST_PAGE_LIMIT = 20;
 export const SEARCH_DEBOUNCE_MS = 300;
 
 export const TOKEN_STORAGE_KEY = "token";
-export const THEME_STORAGE_KEY = "pulse:theme";
-export const FONT_SIZE_STORAGE_KEY = "pulse:font-size";
 
 /* ----------------------------------------------------------------------
  * Content limits — mirrored on the server in the relevant validators so

@@ -1,7 +1,5 @@
 import { useCallback } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
 
-import SelectableCard from "../../components/ui/SelectableCard.jsx";
 import SegmentedControl from "../../components/ui/SegmentedControl.jsx";
 import ToggleSwitch from "../../components/ui/ToggleSwitch.jsx";
 import SettingsSection from "../../components/settings/SettingsSection.jsx";
@@ -10,10 +8,9 @@ import SaveIndicator from "../../components/settings/SaveIndicator.jsx";
 import { usePreferences } from "../../context/usePreferences.js";
 import usePreferenceAutoSave from "../../hooks/usePreferenceAutoSave.js";
 import useDocumentTitle from "../../hooks/useDocumentTitle.js";
-import { cn } from "../../utils/cn.js";
 
 /**
- * AppearanceSettings — theme, font size, motion and density controls.
+ * AppearanceSettings — font size, motion and density controls.
  *
  * Every control here is auto-save: the optimistic update happens in
  * `PreferencesContext` (and immediately reflects on `<html>` via the
@@ -29,89 +26,11 @@ const FONT_SIZE_OPTIONS = [
   { value: "lg", label: "Large" },
 ];
 
-const THEME_OPTIONS = [
-  {
-    value: "light",
-    title: "Light",
-    description: "Bright, clean interface.",
-    icon: Sun,
-  },
-  {
-    value: "dark",
-    title: "Dark",
-    description: "Easy-on-the-eyes dark mode.",
-    icon: Moon,
-  },
-  {
-    value: "system",
-    title: "System",
-    description: "Follows your operating system.",
-    icon: Monitor,
-  },
-];
-
-/**
- * Tiny stylised "thumbnail" preview rendered inside each theme card.
- * Pure CSS so we don't ship an image asset just to suggest the look.
- */
-function ThemeThumbnail({ value, selected }) {
-  const isLight = value === "light";
-  const isDark = value === "dark";
-
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        "mt-3 flex h-16 w-full items-stretch overflow-hidden rounded-md border transition-colors duration-fast",
-        selected
-          ? "border-brand-300 dark:border-brand-700"
-          : "border-zinc-200 dark:border-zinc-700"
-      )}
-    >
-      <div
-        className={cn(
-          "flex-1 p-2",
-          isLight && "bg-white",
-          isDark && "bg-zinc-900",
-          !isLight && !isDark && "bg-white"
-        )}
-      >
-        <div
-          className={cn(
-            "h-1.5 w-3/4 rounded",
-            isDark ? "bg-zinc-700" : "bg-zinc-200"
-          )}
-        />
-        <div
-          className={cn(
-            "mt-1.5 h-1.5 w-1/2 rounded",
-            isDark ? "bg-zinc-800" : "bg-zinc-100"
-          )}
-        />
-      </div>
-      {value === "system" && (
-        <div className="flex-1 bg-zinc-900 p-2">
-          <div className="h-1.5 w-3/4 rounded bg-zinc-700" />
-          <div className="mt-1.5 h-1.5 w-1/2 rounded bg-zinc-800" />
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function AppearanceSettings() {
   useDocumentTitle("Appearance · Settings");
 
   const { preferences } = usePreferences();
   const { save, savedKey } = usePreferenceAutoSave();
-
-  const onPickTheme = useCallback(
-    (value) => {
-      if (value === preferences.theme) return;
-      save("theme", value);
-    },
-    [preferences.theme, save]
-  );
 
   const onPickFontSize = useCallback(
     (value) => {
@@ -133,35 +52,6 @@ export default function AppearanceSettings() {
 
   return (
     <div className="space-y-6">
-      <SettingsSection
-        title="Theme"
-        description="Choose Pulse's color scheme. The system option follows your OS preference."
-        action={<SaveIndicator visible={savedKey === "theme"} />}
-      >
-        <div
-          role="radiogroup"
-          aria-label="Theme selection"
-          className="grid gap-3 sm:grid-cols-3"
-        >
-          {THEME_OPTIONS.map((option) => {
-            const selected = preferences.theme === option.value;
-            return (
-              <SelectableCard
-                key={option.value}
-                selected={selected}
-                onSelect={() => onPickTheme(option.value)}
-                icon={option.icon}
-                title={option.title}
-                description={option.description}
-                ariaLabel={`Theme: ${option.title}`}
-              >
-                <ThemeThumbnail value={option.value} selected={selected} />
-              </SelectableCard>
-            );
-          })}
-        </div>
-      </SettingsSection>
-
       <SettingsSection
         title="Font size"
         description="Text scale across the entire interface. Changes apply instantly."

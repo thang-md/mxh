@@ -551,11 +551,11 @@ export default function ExplorePage() {
                 />
                 People to follow
               </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {user
-                  ? "Fresh accounts you don't follow yet"
-                  : "Popular accounts on Pulse"}
-              </p>
+              {user && (
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Fresh accounts you don't follow yet
+                </p>
+              )}
             </header>
 
             {suggestedLoading ? (
@@ -624,7 +624,7 @@ export default function ExplorePage() {
                 Latest posts
               </h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Every post on Pulse, newest first
+                Các bài viết mới nhất
               </p>
             </>
           ) : (
@@ -640,7 +640,7 @@ export default function ExplorePage() {
                 Trending posts
               </h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Standout posts from the last 90 days
+                Các bài viết nổi bật trong 90 ngày qua
               </p>
             </>
           )}
@@ -756,7 +756,7 @@ export default function ExplorePage() {
 
         {showPostsList && !hasMore && (
           <p className="py-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
-            You&apos;re all caught up
+            Đã xem hết
           </p>
         )}
       </section>
@@ -766,7 +766,7 @@ export default function ExplorePage() {
         open={authPromptOpen}
         onClose={() => setAuthPromptOpen(false)}
         title="Sign in to interact"
-        description="You need an account to like, follow and comment on Pulse."
+        description="You need an account to like, follow and comment on MXH."
         size="sm"
         footer={
           <>

@@ -1,5 +1,5 @@
 /* =====================================================================
- * Pulse — Design System (STEP 20)
+ * MXH — Design System (STEP 20)
  * Single source of truth for tokens: colors, type, spacing, radii,
  * shadows, motion, z-index, breakpoints. Never invent ad-hoc values
  * outside of this file.
@@ -74,8 +74,14 @@
   --z-toast: 60;
 }
 
+.mxh-logo > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* ---------------------------------------------------------------------
- * 2. Dark mode opt-in via .dark class (STEP 22 ThemeContext toggles it)
+ * 2. Dark color variants use the fixed `.dark` class from index.html
  * -------------------------------------------------------------------*/
 @variant dark (&:where(.dark, .dark *));
 
@@ -95,22 +101,12 @@
   }
 
   body {
-    @apply bg-white text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+    @apply bg-zinc-950 text-zinc-100 antialiased;
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
-    /* Crossfade between light and dark themes so toggling the `dark` class
-       on <html> never produces a hard flash. Property-scoped so layout
-       transitions are not affected. */
-    transition:
-      background-color var(--duration-base) var(--ease-out-quart),
-      color var(--duration-base) var(--ease-out-quart);
   }
 
   ::selection {
-    background-color: var(--color-brand-200);
-    color: var(--color-brand-950);
-  }
-  .dark ::selection {
     background-color: var(--color-brand-700);
     color: var(--color-brand-50);
   }

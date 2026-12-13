@@ -192,7 +192,7 @@ function PostCard({
     const url = `${window.location.origin}/posts/${post._id}`;
     try {
       if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
-        await navigator.share({ url, title: "Pulse post" });
+        await navigator.share({ url, title: "MXH post" });
         return;
       }
       await navigator.clipboard.writeText(url);

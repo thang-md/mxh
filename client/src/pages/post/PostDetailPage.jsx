@@ -117,7 +117,7 @@ function PostDetailView({ postId }) {
     if (!post) return "Post";
     const author =
       post.author?.name ||
-      (post.author?.username ? `@${post.author.username}` : "Pulse");
+      (post.author?.username ? `@${post.author.username}` : "MXH");
     return `Post by ${author}`;
   }, [notFound, post]);
 

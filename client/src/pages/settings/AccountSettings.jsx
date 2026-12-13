@@ -134,7 +134,7 @@ export default function AccountSettings() {
     setDeleteOpen(false);
     logout();
     navigate("/login", { replace: true });
-    notify.success("Your account has been deleted. Thanks for being part of Pulse.");
+    notify.success("Your account has been deleted. Thanks for being part of MXH.");
   }, [logout, navigate]);
 
   return (

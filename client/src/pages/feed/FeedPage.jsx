@@ -323,7 +323,7 @@ export default function FeedPage() {
         <div className="flex flex-col items-center gap-1 py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
           <CheckCircle2 className="size-5 text-emerald-500" aria-hidden="true" />
           <p className="font-medium text-zinc-700 dark:text-zinc-200">
-            You&apos;re all caught up
+            Đã xem hết
           </p>
           <p>
             For more, check out the{" "}
