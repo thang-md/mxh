@@ -102,10 +102,10 @@ const limitParam = {
 const definition = {
   openapi: "3.0.3",
   info: {
-    title: "MXH — Social Network API",
+    title: "MXH - API",
     version: pkg.version,
     description:
-      "REST API for **MXH**, a full-stack social network. Covers authentication, profiles, follows, posts, comments, likes, personalized feeds, real-time notifications, uploads, and admin moderation.",
+      "REST API for **MXH**. Covers authentication, profiles, follows, posts, comments, likes, personalized feeds, real-time notifications, uploads, and admin moderation.",
     license: {
       name: "MIT",
       url: "https://opensource.org/licenses/MIT",
@@ -113,7 +113,7 @@ const definition = {
   },
   servers: [
     {
-      url: "https://social-media-platform-u4xr.onrender.com",
+      url: "https://mxh-blcs.onrender.com",
       description: "Production (Render)",
     },
     {
