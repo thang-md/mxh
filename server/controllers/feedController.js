@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 import Post from "../models/Post.js";
+import User from "../models/User.js";
 import asyncHandler from "../utils/asyncHandler.js";
 
 // Public projection for the embedded author — never leak email, password,
@@ -40,8 +41,19 @@ export const getFeed = asyncHandler(async (req, res) => {
   const cursor = resolveCursor(req.query.cursor);
 
   // Following list + the viewer themselves, so a user's own posts appear in
-  // their feed even before they follow anyone.
-  const authorIds = [...req.user.following, req.user._id];
+  // their feed even before they follow anyone. Resolve active and visible
+  // authors before pagination, so deactivated accounts and private accounts
+  // the viewer cannot access never enter the feed.
+  const followedAuthorIds = [...req.user.following, req.user._id];
+  const authorIds = await User.distinct("_id", {
+    _id: { $in: followedAuthorIds },
+    isActive: true,
+    $or: [
+      { "preferences.privacy.privateAccount": { $ne: true } },
+      { _id: req.user._id },
+      { followers: req.user._id },
+    ],
+  });
 
   const filter = {
     author: { $in: authorIds },

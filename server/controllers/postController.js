@@ -254,8 +254,25 @@ export const explorePosts = asyncHandler(async (req, res) => {
 
   const sort = req.query.sort === "latest" ? "latest" : "trending";
 
+  // Resolve visible authors before querying posts so privacy filtering is
+  // applied before pagination (filtering populated results would create short
+  // pages and unreliable cursors). Private accounts are visible only to their
+  // owner and followers; inactive accounts are never eligible.
+  const viewerId = req.user?._id;
+  const authorAccess = [
+    { "preferences.privacy.privateAccount": { $ne: true } },
+  ];
+  if (viewerId) {
+    authorAccess.push({ _id: viewerId }, { followers: viewerId });
+  }
+  const visibleAuthorIds = await User.distinct("_id", {
+    isActive: true,
+    $or: authorAccess,
+  });
+
   const filter = {
     isHidden: false,
+    author: { $in: visibleAuthorIds },
     ...(cursor ? { _id: { $lt: cursor } } : {}),
   };
 
