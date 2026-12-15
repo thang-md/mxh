@@ -229,7 +229,12 @@ export default function FeedPage() {
     setItems((prev) =>
       prev.map((post) =>
         post._id === updated._id
-          ? { ...post, content: updated.content, updatedAt: updated.updatedAt }
+          ? {
+              ...post,
+              content: updated.content,
+              image: updated.image || post.image,
+              updatedAt: updated.updatedAt,
+            }
           : post
       )
     );

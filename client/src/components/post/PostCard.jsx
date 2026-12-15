@@ -1,7 +1,8 @@
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Heart,
+  Image as ImageIcon,
   ImageOff,
   Link2,
   MessageCircle,
@@ -9,6 +10,7 @@ import {
   Pencil,
   Share2,
   Trash2,
+  X,
 } from "lucide-react";
 
 import Avatar from "../ui/Avatar.jsx";
@@ -31,7 +33,11 @@ import {
   formatRelative,
   toIso,
 } from "../../utils/formatDate.js";
-import { MAX_POST_CONTENT } from "../../utils/constants.js";
+import {
+  ALLOWED_IMAGE_TYPES,
+  MAX_POST_CONTENT,
+  MAX_POST_IMAGE_MB,
+} from "../../utils/constants.js";
 import { truncate } from "../../utils/helpers.js";
 import { tokenize } from "../../utils/linkify.js";
 import { notify } from "../../utils/notify.js";
@@ -66,14 +72,6 @@ const VARIANT = {
 };
 
 const HORIZONTAL_RATIO_THRESHOLD = 1.2;
-
-const decodeEntities = (value) => {
-  if (typeof value !== "string" || value.length === 0) return "";
-  if (typeof document === "undefined") return value;
-  const el = document.createElement("textarea");
-  el.innerHTML = value;
-  return el.value;
-};
 
 const renderTokens = (tokens) =>
   tokens.map((token, idx) => {
@@ -165,6 +163,21 @@ function PostCard({
   const [editContent, setEditContent] = useState("");
   const [editBusy, setEditBusy] = useState(false);
   const [editError, setEditError] = useState("");
+  const [editImageFile, setEditImageFile] = useState(null);
+  const [editImagePreview, setEditImagePreview] = useState("");
+  const [removePostImage, setRemovePostImage] = useState(false);
+  const [editImageError, setEditImageError] = useState("");
+  const editImagePreviewRef = useRef("");
+  const editImageInputRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (editImagePreviewRef.current) {
+        URL.revokeObjectURL(editImagePreviewRef.current);
+      }
+    },
+    []
+  );
 
   const canMutate =
     Boolean(user) &&
@@ -242,24 +255,70 @@ function PostCard({
     }
   }, [onDelete, post._id]);
 
+  const clearEditImagePreview = useCallback(() => {
+    if (editImagePreviewRef.current) {
+      URL.revokeObjectURL(editImagePreviewRef.current);
+      editImagePreviewRef.current = "";
+    }
+    setEditImagePreview("");
+  }, []);
+
   const handleOpenEdit = useCallback(() => {
-    setEditContent(decodeEntities(displayContent));
+    setEditImageFile(null);
+    setEditImagePreview("");
+    setRemovePostImage(false);
+    setEditImageError("");
+    setEditContent(displayContent);
     setEditError("");
     setEditOpen(true);
   }, [displayContent]);
 
   const handleCloseEdit = useCallback(() => {
     if (editBusy) return;
+    clearEditImagePreview();
+    setEditImageFile(null);
+    setRemovePostImage(false);
     setEditOpen(false);
     setEditError("");
-  }, [editBusy]);
+    setEditImageError("");
+  }, [clearEditImagePreview, editBusy]);
+
+  const handleEditImageChange = (event) => {
+    const candidate = event.target.files?.[0];
+    event.target.value = "";
+    if (!candidate) return;
+
+    if (!ALLOWED_IMAGE_TYPES.includes(candidate.type)) {
+      setEditImageError("Only JPG, PNG, WEBP or GIF formats are supported.");
+      return;
+    }
+    if (candidate.size > MAX_POST_IMAGE_MB * 1024 * 1024) {
+      setEditImageError(`Image is too large (max ${MAX_POST_IMAGE_MB} MB).`);
+      return;
+    }
+
+    clearEditImagePreview();
+    const previewUrl = URL.createObjectURL(candidate);
+    editImagePreviewRef.current = previewUrl;
+    setEditImagePreview(previewUrl);
+    setEditImageFile(candidate);
+    setRemovePostImage(false);
+    setEditImageError("");
+  };
+
+  const handleDiscardReplacement = () => {
+    clearEditImagePreview();
+    setEditImageFile(null);
+  };
 
   const trimmedEditContent = editContent.trim();
   const hasPostImage = Boolean(post?.image?.url);
+  const willHaveImage =
+    Boolean(editImageFile) || (hasPostImage && !removePostImage);
   const canSaveEdit =
     !editBusy &&
     trimmedEditContent.length <= MAX_POST_CONTENT &&
-    (hasPostImage || trimmedEditContent.length > 0);
+    (willHaveImage || trimmedEditContent.length > 0);
 
   const handleEditSubmit = useCallback(
     async (event) => {
@@ -269,14 +328,20 @@ function PostCard({
       setEditBusy(true);
       setEditError("");
       try {
-        const data = await postService.updatePost(post._id, {
-          content: trimmedEditContent,
-        });
+        const formData = new FormData();
+        formData.append("content", trimmedEditContent);
+        if (editImageFile) formData.append("image", editImageFile);
+        if (removePostImage) formData.append("removeImage", "true");
+
+        const data = await postService.updatePost(post._id, formData);
         const updatedPost = data?.post || {
           ...post,
           content: trimmedEditContent,
         };
         setDisplayContent(updatedPost.content ?? trimmedEditContent);
+        setEditImageFile(null);
+        clearEditImagePreview();
+        setRemovePostImage(false);
         setEditOpen(false);
         onUpdate?.(updatedPost);
         notify.success("Post updated.");
@@ -290,7 +355,15 @@ function PostCard({
         setEditBusy(false);
       }
     },
-    [canSaveEdit, onUpdate, post, trimmedEditContent]
+    [
+      canSaveEdit,
+      clearEditImagePreview,
+      editImageFile,
+      onUpdate,
+      post,
+      removePostImage,
+      trimmedEditContent,
+    ]
   );
 
   const menuItems = useMemo(() => {
@@ -587,6 +660,16 @@ function PostCard({
           onSubmit={handleEditSubmit}
           className="space-y-3"
         >
+          <input
+            ref={editImageInputRef}
+            type="file"
+            accept={ALLOWED_IMAGE_TYPES.join(",")}
+            onChange={handleEditImageChange}
+            className="hidden"
+            tabIndex={-1}
+            aria-label="Choose a post image"
+            disabled={editBusy}
+          />
           <Textarea
             label="Content"
             autoResize
@@ -611,11 +694,84 @@ function PostCard({
                 : undefined)
             }
           />
+          <div className="space-y-2">
+            {(editImagePreview || (hasPostImage && !removePostImage)) && (
+              <div className="w-full max-w-sm overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-800">
+                <img
+                  src={
+                    editImagePreview ||
+                    cldUrl(post.image.url, { w: 640, q: "auto", f: "auto" })
+                  }
+                  alt={editImageFile ? "Replacement image preview" : "Current post image"}
+                  className="aspect-[4/5] max-h-80 w-full object-cover"
+                />
+              </div>
+            )}
+            {removePostImage && (
+              <p className="text-sm text-amber-700 dark:text-amber-300">
+                The current image will be removed when you save.
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                leftIcon={ImageIcon}
+                onClick={() => editImageInputRef.current?.click()}
+                disabled={editBusy}
+              >
+                {editImageFile
+                  ? "Replace selected image"
+                  : hasPostImage
+                    ? "Replace image"
+                    : "Add image"}
+              </Button>
+              {editImageFile ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleDiscardReplacement}
+                  disabled={editBusy}
+                >
+                  {hasPostImage ? "Use current image" : "Remove selected image"}
+                </Button>
+              ) : hasPostImage && !removePostImage ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  leftIcon={X}
+                  onClick={() => setRemovePostImage(true)}
+                  disabled={editBusy}
+                >
+                  Remove image
+                </Button>
+              ) : removePostImage ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setRemovePostImage(false)}
+                  disabled={editBusy}
+                >
+                  Undo removal
+                </Button>
+              ) : null}
+            </div>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              JPG, PNG, WEBP or GIF, up to {MAX_POST_IMAGE_MB} MB.
+            </p>
+            {editImageError && (
+              <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                {editImageError}
+              </p>
+            )}
+          </div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-zinc-500 dark:text-zinc-400">
-              {hasPostImage
-                ? "Image attachments cannot be changed here."
-                : "Text cannot be empty."}
+              {!willHaveImage ? "Text cannot be empty." : "Post must contain text or an image."}
             </span>
             <CharacterCounter
               value={trimmedEditContent}

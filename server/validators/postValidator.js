@@ -58,6 +58,12 @@ export const updatePostRules = [
     .trim()
     .isLength({ max: MAX_CONTENT_LENGTH })
     .withMessage(`Post content must be at most ${MAX_CONTENT_LENGTH} characters.`),
+  body("removeImage")
+    .optional()
+    .isBoolean()
+    .withMessage("removeImage must be a boolean.")
+    .bail()
+    .toBoolean(),
 ];
 
 // Validation rules for `GET /api/posts/explore`.

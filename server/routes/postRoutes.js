@@ -72,7 +72,14 @@ router.post(
 // `validate(updatePostRules)` enforces content shape; the controller itself
 // performs the ownership check and returns 404 (not 403) for missing posts to
 // avoid leaking the existence of hidden / deleted ids.
-router.patch("/:id", protect, writeLimiter, validate(updatePostRules), updatePost);
+router.patch(
+  "/:id",
+  protect,
+  writeLimiter,
+  uploadPostImage,
+  validate(updatePostRules),
+  updatePost
+);
 
 // DELETE /api/posts/:id
 // Owner-or-admin delete. Triggers the Post `deleteOne` cascade hook, which

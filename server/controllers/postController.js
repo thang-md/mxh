@@ -350,8 +350,9 @@ const canMutatePost = (post, user) => {
 };
 
 // PATCH /api/posts/:id
-// Mass-assignment protected: only `content` is read from the body — author,
-// likes, counters and moderation flags can never be edited via this route.
+// Mass-assignment protected: only `content` and explicit image controls are
+// read from the request — author, likes, counters and moderation flags can
+// never be edited via this route.
 // Returns 404 (not 403) when the post does not exist so callers can't probe
 // for the existence of hidden / deleted ids.
 export const updatePost = asyncHandler(async (req, res) => {
@@ -372,15 +373,40 @@ export const updatePost = asyncHandler(async (req, res) => {
       .json({ status: "error", message: "You are not allowed to modify this post." });
   }
 
-  // Whitelist destructuring — anything else on the body (likes, isHidden,
-  // author, _id, counters…) is ignored before it can reach the document.
-  const { content } = req.body;
+  // Whitelist fields; all other client-supplied properties are ignored.
+  const { content, removeImage } = req.body;
   post.content = typeof content === "string" ? content.trim() : "";
+
+  const previousImagePublicId = post.image?.publicId || "";
+  let uploaded = null;
+  if (req.file?.buffer) {
+    uploaded = await uploadBuffer(req.file.buffer, POST_IMAGE_FOLDER);
+    post.image = {
+      url: uploaded.secure_url,
+      publicId: uploaded.public_id,
+    };
+  } else if (removeImage === true) {
+    post.image = { url: "", publicId: "" };
+  }
 
   // Triggers the pre-validate hook which enforces "must have content or
   // image" at the storage layer, so an owner cannot end up with an empty
   // post by clearing the caption of a text-only post.
-  await post.save();
+  try {
+    await post.save();
+  } catch (error) {
+    if (uploaded?.public_id) await destroyByPublicId(uploaded.public_id);
+    throw error;
+  }
+
+  const currentImagePublicId = post.image?.publicId || "";
+  if (
+    previousImagePublicId &&
+    previousImagePublicId !== currentImagePublicId
+  ) {
+    await destroyByPublicId(previousImagePublicId);
+  }
+
   await post.populate("author", AUTHOR_PUBLIC_FIELDS);
 
   return res.json({ status: "success", post });
