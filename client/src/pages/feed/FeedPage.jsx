@@ -224,6 +224,17 @@ export default function FeedPage() {
     setItems((prev) => prev.filter((post) => post._id !== id));
   }, []);
 
+  const handleUpdate = useCallback((updated) => {
+    if (!isValidPost(updated)) return;
+    setItems((prev) =>
+      prev.map((post) =>
+        post._id === updated._id
+          ? { ...post, content: updated.content, updatedAt: updated.updatedAt }
+          : post
+      )
+    );
+  }, []);
+
   // ----- Render branches -----
   const showSkeletons = initialLoading;
   const showEmpty = !initialLoading && !error && items.length === 0;
@@ -301,6 +312,7 @@ export default function FeedPage() {
                 post={post}
                 priority={index === 0}
                 onLikeToggle={handleLikeToggle}
+                onUpdate={handleUpdate}
                 onDelete={handleDelete}
               />
             </li>

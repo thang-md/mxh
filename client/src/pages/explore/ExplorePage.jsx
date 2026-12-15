@@ -385,6 +385,17 @@ export default function ExplorePage() {
     setPosts((prev) => prev.filter((post) => post._id !== id));
   }, []);
 
+  const handleUpdate = useCallback((updated) => {
+    if (!updated || typeof updated._id !== "string") return;
+    setPosts((prev) =>
+      prev.map((post) =>
+        post._id === updated._id
+          ? { ...post, content: updated.content, updatedAt: updated.updatedAt }
+          : post
+      )
+    );
+  }, []);
+
   const handleRequireAuth = useCallback(() => {
     setAuthPromptOpen(true);
   }, []);
@@ -709,6 +720,7 @@ export default function ExplorePage() {
                   <PostCard
                     post={post}
                     onLikeToggle={handleLikeToggle}
+                    onUpdate={handleUpdate}
                     onDelete={handleDelete}
                   />
                 </li>
@@ -736,6 +748,7 @@ export default function ExplorePage() {
                   <PostCard
                     post={post}
                     onLikeToggle={handleLikeToggle}
+                    onUpdate={handleUpdate}
                     onDelete={handleDelete}
                   />
                 </li>

@@ -6,14 +6,19 @@ import {
   Link2,
   MessageCircle,
   MoreHorizontal,
+  Pencil,
   Share2,
   Trash2,
 } from "lucide-react";
 
 import Avatar from "../ui/Avatar.jsx";
+import Button from "../ui/Button.jsx";
+import CharacterCounter from "../ui/CharacterCounter.jsx";
 import ConfirmModal from "../ui/ConfirmModal.jsx";
 import Dropdown from "../ui/Dropdown.jsx";
 import IconButton from "../ui/IconButton.jsx";
+import Modal from "../ui/Modal.jsx";
+import Textarea from "../ui/Textarea.jsx";
 import Tooltip from "../ui/Tooltip.jsx";
 
 import { useAuth } from "../../context/useAuth.js";
@@ -26,6 +31,7 @@ import {
   formatRelative,
   toIso,
 } from "../../utils/formatDate.js";
+import { MAX_POST_CONTENT } from "../../utils/constants.js";
 import { truncate } from "../../utils/helpers.js";
 import { tokenize } from "../../utils/linkify.js";
 import { notify } from "../../utils/notify.js";
@@ -60,6 +66,14 @@ const VARIANT = {
 };
 
 const HORIZONTAL_RATIO_THRESHOLD = 1.2;
+
+const decodeEntities = (value) => {
+  if (typeof value !== "string" || value.length === 0) return "";
+  if (typeof document === "undefined") return value;
+  const el = document.createElement("textarea");
+  el.innerHTML = value;
+  return el.value;
+};
 
 const renderTokens = (tokens) =>
   tokens.map((token, idx) => {
@@ -105,6 +119,7 @@ const renderTokens = (tokens) =>
 function PostCard({
   post,
   onLikeToggle,
+  onUpdate,
   onDelete,
   variant = VARIANT.feed,
   priority = false,
@@ -139,12 +154,24 @@ function PostCard({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
 
+  const [displayContent, setDisplayContent] = useState(post?.content ?? "");
+  const [prevPropContent, setPrevPropContent] = useState(post?.content ?? "");
+  if ((post?.content ?? "") !== prevPropContent) {
+    setPrevPropContent(post?.content ?? "");
+    setDisplayContent(post?.content ?? "");
+  }
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [editContent, setEditContent] = useState("");
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState("");
+
   const canMutate =
     Boolean(user) &&
     (String(user._id) === String(author._id) || user.role === "admin");
   const isAuthor = Boolean(user) && String(user._id) === String(author._id);
 
-  const tokens = useMemo(() => tokenize(post?.content || ""), [post?.content]);
+  const tokens = useMemo(() => tokenize(displayContent), [displayContent]);
 
   const handleLikeClick = useCallback(async () => {
     if (likeBusy) return;
@@ -215,12 +242,69 @@ function PostCard({
     }
   }, [onDelete, post._id]);
 
+  const handleOpenEdit = useCallback(() => {
+    setEditContent(decodeEntities(displayContent));
+    setEditError("");
+    setEditOpen(true);
+  }, [displayContent]);
+
+  const handleCloseEdit = useCallback(() => {
+    if (editBusy) return;
+    setEditOpen(false);
+    setEditError("");
+  }, [editBusy]);
+
+  const trimmedEditContent = editContent.trim();
+  const hasPostImage = Boolean(post?.image?.url);
+  const canSaveEdit =
+    !editBusy &&
+    trimmedEditContent.length <= MAX_POST_CONTENT &&
+    (hasPostImage || trimmedEditContent.length > 0);
+
+  const handleEditSubmit = useCallback(
+    async (event) => {
+      event?.preventDefault?.();
+      if (!canSaveEdit || !post?._id) return;
+
+      setEditBusy(true);
+      setEditError("");
+      try {
+        const data = await postService.updatePost(post._id, {
+          content: trimmedEditContent,
+        });
+        const updatedPost = data?.post || {
+          ...post,
+          content: trimmedEditContent,
+        };
+        setDisplayContent(updatedPost.content ?? trimmedEditContent);
+        setEditOpen(false);
+        onUpdate?.(updatedPost);
+        notify.success("Post updated.");
+      } catch (error) {
+        const message =
+          error?.response?.data?.errors?.[0]?.msg ||
+          error?.response?.data?.message ||
+          "Couldn't update post.";
+        setEditError(message);
+      } finally {
+        setEditBusy(false);
+      }
+    },
+    [canSaveEdit, onUpdate, post, trimmedEditContent]
+  );
+
   const menuItems = useMemo(() => {
     const items = [
       { key: "copy", label: "Copy link", icon: Link2, onClick: handleCopyLink },
     ];
     if (canMutate) {
       items.push({ divider: true });
+      items.push({
+        key: "edit",
+        label: isAuthor ? "Edit post" : "Edit post (admin)",
+        icon: Pencil,
+        onClick: handleOpenEdit,
+      });
       items.push({
         key: "delete",
         label: isAuthor ? "Delete post" : "Delete post (admin)",
@@ -230,7 +314,7 @@ function PostCard({
       });
     }
     return items;
-  }, [canMutate, handleCopyLink, isAuthor]);
+  }, [canMutate, handleCopyLink, handleOpenEdit, isAuthor]);
 
   const handleImageLoad = (event) => {
     const img = event.currentTarget;
@@ -252,8 +336,8 @@ function PostCard({
     ? cldUrl(post.image.url, { w: 60, q: "auto:low", f: "auto" })
     : "";
 
-  const altText = post.content
-    ? truncate(post.content, 80)
+  const altText = displayContent
+    ? truncate(displayContent, 80)
     : `Post by @${username}`;
 
   const createdIso = toIso(post.createdAt);
@@ -351,7 +435,7 @@ function PostCard({
           </div>
         )}
 
-        {clampBody && (post.content?.length ?? 0) > 280 && (
+        {clampBody && displayContent.length > 280 && (
           <button
             type="button"
             onClick={() => setExpanded(true)}
@@ -469,6 +553,78 @@ function PostCard({
           </Tooltip>
         </div>
       </article>
+
+      <Modal
+        open={editOpen}
+        onClose={handleCloseEdit}
+        title="Edit post"
+        size="md"
+        closeOnBackdrop={!editBusy}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={handleCloseEdit}
+              disabled={editBusy}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form={`edit-post-${post._id}`}
+              variant="primary"
+              loading={editBusy}
+              disabled={!canSaveEdit}
+            >
+              {editBusy ? "Saving…" : "Save changes"}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id={`edit-post-${post._id}`}
+          onSubmit={handleEditSubmit}
+          className="space-y-3"
+        >
+          <Textarea
+            label="Content"
+            autoResize
+            maxHeight={260}
+            rows={4}
+            maxLength={MAX_POST_CONTENT + 50}
+            value={editContent}
+            onChange={(event) => {
+              setEditContent(event.target.value);
+              if (editError) setEditError("");
+            }}
+            placeholder={
+              hasPostImage
+                ? "Add a caption (optional)…"
+                : "Write something…"
+            }
+            disabled={editBusy}
+            error={
+              editError ||
+              (trimmedEditContent.length > MAX_POST_CONTENT
+                ? `Post content must be at most ${MAX_POST_CONTENT} characters.`
+                : undefined)
+            }
+          />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-zinc-500 dark:text-zinc-400">
+              {hasPostImage
+                ? "Image attachments cannot be changed here."
+                : "Text cannot be empty."}
+            </span>
+            <CharacterCounter
+              value={trimmedEditContent}
+              max={MAX_POST_CONTENT}
+              live={trimmedEditContent.length >= MAX_POST_CONTENT * 0.8}
+            />
+          </div>
+        </form>
+      </Modal>
 
       <ConfirmModal
         open={confirmOpen}
