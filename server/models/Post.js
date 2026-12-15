@@ -63,7 +63,7 @@ const postSchema = new Schema(
 //   - likesCount + createdAt desc:      explore / trending sort.
 postSchema.index({ createdAt: -1 });
 postSchema.index({ author: 1, createdAt: -1 });
-postSchema.index({ likesCount: -1, createdAt: -1 });
+postSchema.index({ likesCount: -1, createdAt: -1, _id: -1 });
 
 // Mongoose 9 pre-validate hook — async function with no `next` parameter.
 // Either textual content or an uploaded image must be present; an empty post

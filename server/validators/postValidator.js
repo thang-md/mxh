@@ -1,5 +1,6 @@
 import { body, query } from "express-validator";
 import mongoose from "mongoose";
+import { decodeTrendingCursor } from "../utils/postCursor.js";
 
 // Mirror the Post model schema so the validator and the DB layer stay in sync.
 // Keeping the limit in one source of truth would be ideal — for now, both
@@ -81,8 +82,12 @@ export const exploreRules = [
     .toInt(),
   query("cursor")
     .optional()
-    .custom((value) => mongoose.isValidObjectId(value))
-    .withMessage("Cursor must be a valid post id."),
+    .custom((value, { req }) =>
+      req.query.sort === "latest"
+        ? mongoose.isValidObjectId(value)
+        : Boolean(decodeTrendingCursor(value))
+    )
+    .withMessage("Cursor is invalid for the selected Explore sort."),
 ];
 
 export default { createPostRules, updatePostRules, exploreRules };

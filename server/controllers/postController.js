@@ -5,6 +5,7 @@ import User from "../models/User.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import escapeRegex from "../utils/escapeRegex.js";
 import { uploadBuffer, destroyByPublicId } from "../config/cloudinary.js";
+import { decodeTrendingCursor, encodeTrendingCursor } from "../utils/postCursor.js";
 
 // Cloudinary folder is namespaced per asset class so post-image cleanup
 // can never accidentally touch avatars (or vice versa) and we can apply
@@ -249,10 +250,13 @@ export const getPostsByUsername = asyncHandler(async (req, res) => {
 // `content` field (case-insensitive, ReDoS-safe) for both sort modes.
 export const explorePosts = asyncHandler(async (req, res) => {
   const limit = resolveLimit(req.query.limit);
-  const cursor = resolveCursor(req.query.cursor);
   const rawQuery = typeof req.query.q === "string" ? req.query.q.trim() : "";
 
   const sort = req.query.sort === "latest" ? "latest" : "trending";
+  const cursor =
+    sort === "latest"
+      ? resolveCursor(req.query.cursor)
+      : decodeTrendingCursor(req.query.cursor);
 
   // Resolve visible authors before querying posts so privacy filtering is
   // applied before pagination (filtering populated results would create short
@@ -273,7 +277,6 @@ export const explorePosts = asyncHandler(async (req, res) => {
   const filter = {
     isHidden: false,
     author: { $in: visibleAuthorIds },
-    ...(cursor ? { _id: { $lt: cursor } } : {}),
   };
 
   if (sort === "trending") {
@@ -281,6 +284,24 @@ export const explorePosts = asyncHandler(async (req, res) => {
       Date.now() - TRENDING_WINDOW_DAYS * 24 * 60 * 60 * 1000
     );
     filter.createdAt = { $gte: since };
+    if (cursor) {
+      // Continue lexicographically after the last row in the exact order
+      // { likesCount: -1, createdAt: -1, _id: -1 }.
+      filter.$or = [
+        { likesCount: { $lt: cursor.likesCount } },
+        {
+          likesCount: cursor.likesCount,
+          createdAt: { $lt: cursor.createdAt },
+        },
+        {
+          likesCount: cursor.likesCount,
+          createdAt: cursor.createdAt,
+          _id: { $lt: cursor.id },
+        },
+      ];
+    }
+  } else if (cursor) {
+    filter._id = { $lt: cursor };
   }
 
   if (rawQuery.length > 0) {
@@ -302,7 +323,12 @@ export const explorePosts = asyncHandler(async (req, res) => {
     .limit(limit + 1)
     .populate("author", AUTHOR_PUBLIC_FIELDS);
 
-  const { items, nextCursor, hasMore } = buildPage(docs, limit);
+  const { items, nextCursor: pageCursor, hasMore } = buildPage(docs, limit);
+  const nextCursor = hasMore
+    ? sort === "trending"
+      ? encodeTrendingCursor(items[items.length - 1])
+      : pageCursor
+    : null;
   const decorated = decorateLikedByViewer(items, req.user?._id);
 
   return res.json({
